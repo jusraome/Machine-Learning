@@ -1,0 +1,47 @@
+{
+  "label_names": [
+    "Cardiovascular_Pulmonary",
+    "General_Medicine_Consults",
+    "Neurology_Neurosurgery",
+    "Orthopedic",
+    "Radiology_Diagnostics",
+    "Surgery"
+  ],
+  "label_to_id": {
+    "Cardiovascular_Pulmonary": 0,
+    "General_Medicine_Consults": 1,
+    "Neurology_Neurosurgery": 2,
+    "Orthopedic": 3,
+    "Radiology_Diagnostics": 4,
+    "Surgery": 5
+  },
+  "high_acuity_classes": [
+    "Cardiovascular_Pulmonary",
+    "Neurology_Neurosurgery",
+    "Surgery"
+  ],
+  "class_counts_train": {
+    "General_Medicine_Consults": 515,
+    "Surgery": 446,
+    "Cardiovascular_Pulmonary": 259,
+    "Orthopedic": 149,
+    "Neurology_Neurosurgery": 143,
+    "Radiology_Diagnostics": 60
+  },
+  "class_counts_val": {
+    "General_Medicine_Consults": 111,
+    "Surgery": 95,
+    "Cardiovascular_Pulmonary": 55,
+    "Orthopedic": 32,
+    "Neurology_Neurosurgery": 31,
+    "Radiology_Diagnostics": 12
+  },
+  "class_counts_test": {
+    "General_Medicine_Consults": 111,
+    "Surgery": 96,
+    "Cardiovascular_Pulmonary": 54,
+    "Orthopedic": 32,
+    "Neurology_Neurosurgery": 31,
+    "Radiology_Diagnostics": 12
+  }
+}

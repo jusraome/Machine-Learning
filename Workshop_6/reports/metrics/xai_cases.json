@@ -1,0 +1,596 @@
+[
+  {
+    "case_id": "case_01_tp",
+    "test_index": 31,
+    "tag": "TP",
+    "true_label": "Radiology_Diagnostics",
+    "pred_label": "Radiology_Diagnostics",
+    "pred_prob": 0.9999783039093018,
+    "true_prob": 0.9999783039093018,
+    "top_window_index": 3,
+    "top_window_text": "med after 100 mL of intravenous Isovue-300 contrast administration. Oral contras",
+    "top_ig_terms": [
+      [
+        "contras",
+        0.1151
+      ],
+      [
+        "Oral",
+        0.0255
+      ],
+      [
+        "of",
+        0.0111
+      ],
+      [
+        "intravenous",
+        0.0083
+      ],
+      [
+        "after",
+        0.0063
+      ],
+      [
+        "administration.",
+        0.0054
+      ],
+      [
+        "med",
+        0.0053
+      ],
+      [
+        "contrast",
+        0.0037
+      ]
+    ],
+    "dosages_in_note": [
+      "100 mL"
+    ],
+    "figure": "figures/xai/case_01_tp.png"
+  },
+  {
+    "case_id": "case_02_tp",
+    "test_index": 126,
+    "tag": "TP",
+    "true_label": "Orthopedic",
+    "pred_label": "Orthopedic",
+    "pred_prob": 0.9997382760047913,
+    "true_prob": 0.9997382760047913,
+    "top_window_index": 3,
+    "top_window_text": "OPERATIVE DIAGNOSIS: , Degenerative arthritis of left knee.,POSTOPERATIVE DIAGNO",
+    "top_ig_terms": [
+      [
+        "DIAGNO",
+        0.0205
+      ],
+      [
+        "of",
+        0.0061
+      ],
+      [
+        "POSTOPERATIVE",
+        0.0046
+      ],
+      [
+        "arthritis",
+        0.0032
+      ],
+      [
+        "OPERATIVE",
+        0.0029
+      ],
+      [
+        "left",
+        0.0025
+      ],
+      [
+        "knee.",
+        0.0021
+      ],
+      [
+        "Degenerative",
+        0.0012
+      ]
+    ],
+    "dosages_in_note": [
+      "50 cc",
+      "325 mmHg"
+    ],
+    "figure": "figures/xai/case_02_tp.png"
+  },
+  {
+    "case_id": "case_03_tp",
+    "test_index": 270,
+    "tag": "TP",
+    "true_label": "Cardiovascular_Pulmonary",
+    "pred_label": "Cardiovascular_Pulmonary",
+    "pred_prob": 0.9996955394744873,
+    "true_prob": 0.9996955394744873,
+    "top_window_index": 2,
+    "top_window_text": "tic stenosis.,POSTOPERATIVE DIAGNOSIS: ,Aortic stenosis.,PROCEDURES PERFORMED,1.",
+    "top_ig_terms": [
+      [
+        "PERFORMED",
+        0.0341
+      ],
+      [
+        "1.",
+        0.0258
+      ],
+      [
+        "PROCEDURES",
+        0.0091
+      ],
+      [
+        "stenosis.",
+        0.0083
+      ],
+      [
+        "tic",
+        0.005
+      ],
+      [
+        "DIAGNOSIS",
+        0.0039
+      ],
+      [
+        "POSTOPERATIVE",
+        0.0033
+      ],
+      [
+        "Aortic",
+        0.0025
+      ]
+    ],
+    "dosages_in_note": [
+      "300 cc",
+      "1200 cc",
+      "250 cc"
+    ],
+    "figure": "figures/xai/case_03_tp.png"
+  },
+  {
+    "case_id": "case_04_tp",
+    "test_index": 180,
+    "tag": "TP",
+    "true_label": "Radiology_Diagnostics",
+    "pred_label": "Radiology_Diagnostics",
+    "pred_prob": 0.9996604919433594,
+    "true_prob": 0.9996604919433594,
+    "top_window_index": 0,
+    "top_window_text": "Ultrasound Abdomen - elevated liver function tests. EXAM: , Ultrasound Abdomen.,",
+    "top_ig_terms": [
+      [
+        "Abdomen.",
+        0.0387
+      ],
+      [
+        "EXAM",
+        0.0288
+      ],
+      [
+        "Ultrasound",
+        0.0106
+      ],
+      [
+        "liver",
+        0.0068
+      ],
+      [
+        "tests.",
+        0.0066
+      ],
+      [
+        "Abdomen",
+        0.0063
+      ],
+      [
+        "function",
+        0.0037
+      ],
+      [
+        "elevated",
+        0.0035
+      ]
+    ],
+    "dosages_in_note": [
+      "937 cc"
+    ],
+    "figure": "figures/xai/case_04_tp.png"
+  },
+  {
+    "case_id": "case_05_fp_error",
+    "test_index": 328,
+    "tag": "FP_Error",
+    "true_label": "Surgery",
+    "pred_label": "Orthopedic",
+    "pred_prob": 0.9986592531204224,
+    "true_prob": 0.0003087092482019216,
+    "top_window_index": 2,
+    "top_window_text": "or lesion, left shoulder. PREOPERATIVE DIAGNOSES:,1. Impingement syndrome, left ",
+    "top_ig_terms": [
+      [
+        "left",
+        0.2209
+      ],
+      [
+        "or",
+        0.0072
+      ],
+      [
+        "syndrome",
+        0.0071
+      ],
+      [
+        "lesion",
+        0.0065
+      ],
+      [
+        "DIAGNOSES",
+        0.003
+      ],
+      [
+        "PREOPERATIVE",
+        0.0024
+      ],
+      [
+        "shoulder.",
+        0.0021
+      ],
+      [
+        "Impingement",
+        0.0015
+      ]
+    ],
+    "dosages_in_note": [
+      "15 cc"
+    ],
+    "figure": "figures/xai/case_05_fp_error.png"
+  },
+  {
+    "case_id": "case_06_fp_error",
+    "test_index": 10,
+    "tag": "FP_Error",
+    "true_label": "Radiology_Diagnostics",
+    "pred_label": "Surgery",
+    "pred_prob": 0.9985645413398743,
+    "true_prob": 0.0006399359554052353,
+    "top_window_index": 2,
+    "top_window_text": "ME OF OPERATION:, Diagnostic laparoscopy and drainage of cyst.,PROCEDURE:, The p",
+    "top_ig_terms": [
+      [
+        "The",
+        0.043
+      ],
+      [
+        "PROCEDURE",
+        0.0098
+      ],
+      [
+        "cyst.",
+        0.0055
+      ],
+      [
+        "ME",
+        0.0027
+      ],
+      [
+        "Diagnostic",
+        0.0026
+      ],
+      [
+        "and",
+        0.0024
+      ],
+      [
+        "OF",
+        0.0018
+      ],
+      [
+        "laparoscopy",
+        0.0013
+      ]
+    ],
+    "dosages_in_note": [],
+    "figure": "figures/xai/case_06_fp_error.png"
+  },
+  {
+    "case_id": "case_07_fp_error",
+    "test_index": 111,
+    "tag": "FP_Error",
+    "true_label": "General_Medicine_Consults",
+    "pred_label": "Neurology_Neurosurgery",
+    "pred_prob": 0.9964286684989929,
+    "true_prob": 0.00195533805526793,
+    "top_window_index": 0,
+    "top_window_text": "Patient with episode of lightheadedness and suddenly experienced vertigo. CC: ,V",
+    "top_ig_terms": [
+      [
+        "CC",
+        0.0045
+      ],
+      [
+        "vertigo.",
+        0.0016
+      ],
+      [
+        "with",
+        0.001
+      ],
+      [
+        "Patient",
+        0.0009
+      ],
+      [
+        "episode",
+        0.0007
+      ],
+      [
+        "and",
+        0.0007
+      ],
+      [
+        "lightheadedness",
+        0.0006
+      ],
+      [
+        "suddenly",
+        0.0005
+      ]
+    ],
+    "dosages_in_note": [
+      "150mg",
+      "bid",
+      "bid",
+      "bid",
+      "100mg",
+      "bid"
+    ],
+    "figure": "figures/xai/case_07_fp_error.png"
+  },
+  {
+    "case_id": "case_08_fp_error",
+    "test_index": 201,
+    "tag": "FP_Error",
+    "true_label": "Orthopedic",
+    "pred_label": "Neurology_Neurosurgery",
+    "pred_prob": 0.9789551496505737,
+    "true_prob": 0.014488881453871727,
+    "top_window_index": 2,
+    "top_window_text": "ots. PREOPERATIVE DIAGNOSIS: , Severe scoliosis.,ANESTHESIA: , General. Lines we",
+    "top_ig_terms": [
+      [
+        "Lines",
+        0.0243
+      ],
+      [
+        "we",
+        0.0228
+      ],
+      [
+        "ots.",
+        0.0087
+      ],
+      [
+        "DIAGNOSIS",
+        0.0035
+      ],
+      [
+        "ANESTHESIA",
+        0.0033
+      ],
+      [
+        "General.",
+        0.0033
+      ],
+      [
+        "Severe",
+        0.0015
+      ],
+      [
+        "PREOPERATIVE",
+        0.0011
+      ]
+    ],
+    "dosages_in_note": [
+      "10 mL"
+    ],
+    "figure": "figures/xai/case_08_fp_error.png"
+  },
+  {
+    "case_id": "case_09_fn_error",
+    "test_index": 55,
+    "tag": "FN_Error",
+    "true_label": "General_Medicine_Consults",
+    "pred_label": "Surgery",
+    "pred_prob": 0.973558783531189,
+    "true_prob": 0.005319078452885151,
+    "top_window_index": 1,
+    "top_window_text": " oossible rupture of membranes, prolonged. DIAGNOSES,1. Term pregnancy.,2. Possi",
+    "top_ig_terms": [
+      [
+        "Possi",
+        0.0618
+      ],
+      [
+        "2.",
+        0.0243
+      ],
+      [
+        "1.",
+        0.0071
+      ],
+      [
+        "DIAGNOSES",
+        0.0058
+      ],
+      [
+        "pregnancy.",
+        0.0054
+      ],
+      [
+        "Term",
+        0.0052
+      ],
+      [
+        "prolonged.",
+        0.0032
+      ],
+      [
+        "membranes",
+        0.0016
+      ]
+    ],
+    "dosages_in_note": [
+      "150 mL"
+    ],
+    "figure": "figures/xai/case_09_fn_error.png"
+  },
+  {
+    "case_id": "case_10_fn_error",
+    "test_index": 251,
+    "tag": "FN_Error",
+    "true_label": "General_Medicine_Consults",
+    "pred_label": "Neurology_Neurosurgery",
+    "pred_prob": 0.951964259147644,
+    "true_prob": 0.0434512235224247,
+    "top_window_index": 1,
+    "top_window_text": "t substantia nigra, right subdural hematoma and possible subarachnoid hemorrhage",
+    "top_ig_terms": [
+      [
+        "hemorrhage",
+        0.0173
+      ],
+      [
+        "substantia",
+        0.002
+      ],
+      [
+        "hematoma",
+        0.0017
+      ],
+      [
+        "subarachnoid",
+        0.0016
+      ],
+      [
+        "possible",
+        0.0009
+      ],
+      [
+        "right",
+        0.0007
+      ],
+      [
+        "and",
+        0.0006
+      ],
+      [
+        "nigra",
+        0.0005
+      ]
+    ],
+    "dosages_in_note": [],
+    "figure": "figures/xai/case_10_fn_error.png"
+  },
+  {
+    "case_id": "case_11_fn_error",
+    "test_index": 53,
+    "tag": "FN_Error",
+    "true_label": "General_Medicine_Consults",
+    "pred_label": "Neurology_Neurosurgery",
+    "pred_prob": 0.9453507661819458,
+    "true_prob": 0.04809713363647461,
+    "top_window_index": 0,
+    "top_window_text": "MRI Brain, Carbon Monoxide poisoning. CC:, Found down.,HX:, 54y/o RHF went to be",
+    "top_ig_terms": [
+      [
+        "be",
+        0.0742
+      ],
+      [
+        "to",
+        0.0053
+      ],
+      [
+        "went",
+        0.0035
+      ],
+      [
+        "RHF",
+        0.0033
+      ],
+      [
+        "poisoning.",
+        0.0013
+      ],
+      [
+        "HX",
+        0.001
+      ],
+      [
+        "Found",
+        0.0009
+      ],
+      [
+        "Monoxide",
+        0.0008
+      ]
+    ],
+    "dosages_in_note": [
+      "100%"
+    ],
+    "figure": "figures/xai/case_11_fn_error.png"
+  },
+  {
+    "case_id": "case_12_fn_error",
+    "test_index": 104,
+    "tag": "FN_Error",
+    "true_label": "General_Medicine_Consults",
+    "pred_label": "Neurology_Neurosurgery",
+    "pred_prob": 0.9309361577033997,
+    "true_prob": 0.0667683482170105,
+    "top_window_index": 3,
+    "top_window_text": ": Protein 131mg/dl (normal 15-45), Albumin 68 (normal 14-20), IgG10mg/dl (normal",
+    "top_ig_terms": [
+      [
+        "normal",
+        0.0403
+      ],
+      [
+        "Protein",
+        0.0057
+      ],
+      [
+        "Albumin",
+        0.0021
+      ],
+      [
+        "14-20",
+        0.0019
+      ],
+      [
+        "IgG10mg/dl",
+        0.0017
+      ],
+      [
+        "15-45",
+        0.0008
+      ],
+      [
+        "131mg/dl",
+        0.0004
+      ],
+      [
+        "68",
+        0.0004
+      ]
+    ],
+    "dosages_in_note": [
+      "131mg",
+      "1mg",
+      "IV"
+    ],
+    "figure": "figures/xai/case_12_fn_error.png"
+  }
+]

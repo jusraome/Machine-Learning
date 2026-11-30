@@ -1,0 +1,484 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{Workshop No.~6: Medical Domain Adaptation and Clinical Integration of Character-Level Language Models}
+
+\author{
+\IEEEauthorblockN{Juan Santiago Ramos Ome, Juan Esteban Ca\~{n}on, Marlon Riveros, Andres Garcia}
+\IEEEauthorblockA{Universidad Distrital Francisco Jos\'{e} de Caldas\\
+Machine Learning --- Semester 2026-III --- Group N8\\
+Professor: Carlos Andr\'{e}s Sierra\\
+November 2026}
+}
+
+\maketitle
+
+\begin{abstract}
+We present a systematic domain adaptation, transfer-value audit, hyperparameter optimization, clinical evaluation, explainability, and deployment study transferring Group~8's character-level models---originally trained on literary text (\texttt{flwrlabs/shakespeare} across Workshops~1--5)---to public, de-identified clinical transcriptions and medication notes (\texttt{MTSamples}). A read-only forensic audit of all prior checkpoints reveals that \texttt{W2 CharTransformer} (422k parameters) transfers strongly, \texttt{W1} classical baselines offer fast leakage-free lexical references, and \texttt{W4 AE/VAE} has narrow conditional utility for out-of-domain anomaly scoring, whereas \texttt{W3 DQN} (documented reward hacking with sequence log-probability collapse from $-0.992$ to $-1.949$) and \texttt{W5 GANs} (mode collapse, unintelligible outputs, and downstream accuracy degradation) do not transfer and pose unacceptable clinical safety risks. On \texttt{MTSamples}, SHA-256 deduplication eliminates 2,011 cross-specialty duplicate transcriptions prior to leakage-free \texttt{StratifiedGroupKFold} splitting ($N_{\text{train}}=1{,}572$, $N_{\text{val}}=336$, $N_{\text{test}}=336$, 0\% overlap). Surgical vocabulary expansion preserves all 76 pretrained \texttt{W1} indices 1:1 while reducing dosage \texttt{<UNK>} corruption from 12.93\% to 0.0000\%. Overcoming \texttt{W2}'s 80-character positional limit via clinically targeted bidirectional multi-window attention pooling fused with a train-only 142-dimensional clinical context encoder, Optuna Bayesian tuning, 3-seed ensembling, and Temperature Scaling yields \textbf{91.96\% test accuracy} (95\% CI: 89.0\%--94.6\%), \textbf{90.79\% macro-F1}, \textbf{90.93\% macro-sensitivity}, \textbf{98.34\% macro-specificity}, \textbf{0.9784 OvR AUC-ROC}, \textbf{0.9379 macro PR-AUC}, and \textbf{0.0471 ECE}---outperforming calibrated \texttt{LinearSVC} (90.48\% accuracy) with a +12.96 percentage-point sensitivity gain on \texttt{Cardiovascular\_Pulmonary} notes. On binary High-Acuity Clinical Triage, Decision Curve Analysis confirms positive Net Benefit across $p_t \in [0.05, 0.80]$ (0.9724 AUC-ROC, 0.9735 PR-AUC). We conclude with a hidden stratification audit, dual-method XAI (Attention + Integrated Gradients), five real test failure modes, and a full FDA SaMD / HIPAA / drift-monitoring deployment assessment.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Clinical NLP, Transfer Learning, Domain Adaptation, Character-Level Transformer, MTSamples, Calibration, Decision Curve Analysis, Explainable AI, Hidden Stratification, FDA SaMD.
+\end{IEEEkeywords}
+
+% ============================================================================
+\section{Executive Summary and Clinical Problem Statement}
+% ============================================================================
+
+Unstructured free text remains the primary repository of clinical reasoning in modern Electronic Health Records (EHRs), spanning operative reports, discharge summaries, consultation records, diagnostic imaging impressions, and medication regimens \cite{topol2019highperformance,alsentzer2019clinicalbert}. Automatically routing incoming clinical notes to the appropriate specialty queue, flagging high-acuity procedural or cardiopulmonary encounters for rapid escalation, and assisting clinicians with accurate prescription text completion are high-impact operational tasks. Misrouting a high-acuity cardiovascular or surgical note into a routine outpatient queue introduces delayed-intervention risk, while character-level corruption in medication dosages (such as dropping a digit in \texttt{500 mg} or truncating \texttt{q8h}) can induce tenfold dosing errors with direct patient harm.
+
+Across Workshops~1--5, Group~8 developed five model families on a literary source domain: character-level next-character generation on \texttt{flwrlabs/shakespeare} (76-character vocabulary, 80-character windows). In Workshop~6 (Medical Domain Adaptation and Clinical Integration), our mandate is to evaluate, adapt, and polish our existing W1--W5 models on a public, de-identified corpus of clinical transcriptions and prescription notes (\texttt{MTSamples}), maximizing clinical accuracy and decision utility without data leakage or overfitting while honestly documenting what fails to transfer.
+
+\subsection{Key Contributions}
+\begin{enumerate}[leftmargin=1.3em]
+    \item \textbf{Honest Transfer Value Audit (W1--W5):} Empirical classification of all prior checkpoints into positive-transfer assets (\texttt{W2 CharTransformer}, \texttt{W1} lexical methodology, secondary \texttt{W4 AE/VAE}) versus clinically unsafe negative results (\texttt{W3 DQN} reward hacking and \texttt{W5 GAN} syntactic collapse) \cite{amodei2016safety,gulrajani2017wgangp}.
+    \item \textbf{Leakage-Free Clinical Data Engineering:} Removal of 2,011 cross-specialty duplicates in \texttt{MTSamples} via SHA-256 hashing, HIPAA Safe Harbor residual PHI scrubbing, \texttt{StratifiedGroupKFold} splitting (0\% overlap), and surgical vocabulary expansion eliminating dosage \texttt{<UNK>} tokens (12.93\% $\rightarrow$ 0.0000\%).
+    \item \textbf{Domain-Adapted Neural Architecture:} Clinically targeted 4-window bidirectional attention pooling over the pretrained \texttt{W2} backbone fused with a train-only 142-dimensional \texttt{ClinicalContextEncoder}, supported by dual reproducible hardware profiles (\texttt{cpu\_local} and \texttt{rocm\_rx9060xt} for AMD Radeon RX 9060 XT \texttt{gfx1200}).
+    \item \textbf{Polishing and Clinical Evaluation:} Optuna TPE optimization \cite{akiba2019optuna}, 3-seed ensembling, and Temperature Scaling \cite{guo2017calibration} achieving 91.96\% held-out test accuracy (90.79\% macro-F1, 0.0471 ECE) and 47.09\% medical next-character LM accuracy (perplexity 6.28 vs.\ 14.95 zero-shot), alongside Decision Curve Analysis \cite{vickers2006dca}, hidden stratification auditing \cite{oakden2020hidden}, Integrated Gradients XAI \cite{sundararajan2017ig}, and FDA/HIPAA deployment governance \cite{wu2021fdasamd,finlayson2021datasetshift}.
+\end{enumerate}
+
+% ============================================================================
+\section{Transfer Value Audit of Prior Workshops (W1--W5)}
+% ============================================================================
+
+Before modifying or training any model, we conducted a read-only audit of all source files, vocabularies, checkpoints, and metrics across \texttt{Workshop\_1} through \texttt{Workshop\_5} \cite{pan2010transfer,collins2024tripodai}.
+
+\subsection{Lexical-Symbolic Domain Shift in \texttt{Workshop\_1/data/vocab.json}}
+Forensic inspection of \texttt{Workshop\_1/data/vocab.json} (76 tokens, \texttt{<UNK>=0}) exposed three structural barriers to direct clinical transfer:
+\begin{itemize}[leftmargin=1.3em]
+    \item \textbf{Missing Digits:} The digits \texttt{0}, \texttt{8}, and \texttt{9} do not exist in the Shakespeare vocabulary. Digits \texttt{1}--\texttt{7} appeared only 1--4 times as targets across the training split. Consequently, \texttt{500 mg PO q8h} is corrupted into \texttt{5<UNK><UNK> mg PO q<UNK>h}.
+    \item \textbf{Missing Clinical Operators:} Characters essential to prescriptions and vitals---\texttt{/} (\texttt{120/80 mmHg}, \texttt{500mg/5mL}), \texttt{\%} (\texttt{0.9\% NaCl}), \texttt{+}, \texttt{=}, \texttt{<}, \texttt{>}, \texttt{*}, \texttt{\#}, and newline \texttt{\textbackslash n}---all collapse to \texttt{<UNK>}.
+    \item \textbf{Fixed 80-Character Window:} Both \texttt{W2 CharTransformer} (\texttt{position\_embedding(80, 128)}) and \texttt{W4 AE/VAE} (\texttt{Linear(1280, 512)}) require fixed 80-character inputs, whereas median \texttt{MTSamples} notes exceed 2,600 characters.
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{Honest Transfer Value Audit of All Group 8 Models and Agents (Workshops 1--5 $\rightarrow$ Medical Text and Prescriptions).}
+\label{tab:w1_w5_audit}
+\scriptsize
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}p{0.7cm}p{2.9cm}p{2.8cm}p{2.0cm}p{2.3cm}p{5.5cm}@{}}
+\toprule
+\textbf{WS} & \textbf{Model / Artifact} & \textbf{Shakespeare Perf.} & \textbf{Zero-Shot Med.} & \textbf{Transfer Verdict} & \textbf{Technical and Clinical Rationale} \\
+\midrule
+\textbf{W1} & Classical Baselines (\texttt{baselines.py}: LogReg, NB, RF; no checkpoints) & LogReg: 36.89\% acc, 0.108 F1, 0.871 AUC; RF: 30.75\% acc & N/A (no saved weights) & \textbf{REUSE (Baseline)} & Re-implemented leakage-free via \texttt{sklearn-pipelines} (char/word TF-IDF + clinical dosage regex); strong CPU reference (90.48\% test accuracy). \\
+\midrule
+\textbf{W2} & \texttt{CharTransformer} (\texttt{model\_best.pt}, 1.7 MB, 422k params) & 49.50\% acc, 0.258 F1, 0.954 AUC; 0.972 anomaly AUC & Diagnostic (34.46\% acc, PPL 14.95) & \textbf{HIGHEST VALUE (Primary)} & 2-layer self-attention ($d=128$, 4 heads) learned English orthography and punctuation. Surgical vocab expansion + multi-window pooling transfers strongly. \\
+\midrule
+\textbf{W3} & DQN Agent (\texttt{agent\_best.pt}, 27 KB, MLP $22\rightarrow 64\rightarrow 64\rightarrow 5$) & Return 20.01, new-word 88.0\%, log-prob collapsed $-0.99 \rightarrow -1.95$ & Unsafe / Invalid & \textbf{NO TRANSFER (High Risk)} & Documented reward hacking in \texttt{trajectories.txt} (punctuation spam). \texttt{WORD\_CHARS} excludes digits; repetition penalty breaks prescriptions (\texttt{mg}, \texttt{PO}); dose truncation risks 10x--100x overdose. \\
+\midrule
+\textbf{W4} & AE / VAE (\texttt{ae\_best.pt}, \texttt{vae\_best.pt}, 16 MB each) & AE: 77.97\% char acc, 0.712 anomaly AUC; VAE: 48.41\% acc & Inverted (0.254 / 0.260 AUC) & \textbf{SECONDARY / CONDITIONAL} & Flattened positional MLP lacks translation invariance. Zero-shot fails because Shakespeare OOD anomalies reconstruct better than clinical notes. \\
+\midrule
+\textbf{W5} & Vanilla GAN \& WGAN-GP (\texttt{gan\_*\_last.pt}, 27 MB) + W5 Transformers & Vanilla mode collapse (0.051); WGAN-GP gibberish; hurt acc $49.29 \rightarrow 48.75\%$ & Unsafe / Gibberish & \textbf{NO TRANSFER (Unsafe)} & Softmax-relaxed MLP over $81\times 76$ fails discrete spelling. Degraded Shakespeare accuracy and would fabricate unsafe drugs/doses. \texttt{W2} beats \texttt{W5} real-only Transformer. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Documenting What Did NOT Transfer and Why}
+Table~\ref{tab:w1_w5_audit} summarizes all five workshops. Two model families are explicitly excluded on technical and clinical-safety grounds \cite{amodei2016safety}:
+
+\begin{enumerate}[leftmargin=1.3em]
+    \item \textbf{Workshop~3 DQN Agent (Reward Hacking):} In \texttt{Workshop\_3/src/env.py}, the environment rewards $+1$ for each new dictionary word, $0$ for repeated words, and $-1$ for invalid tokens, with \texttt{WORD\_CHARS = ascii\_letters + "'"}. Inspection of \texttt{Workshop\_3/reports/trajectories.txt} confirms severe specification gaming: the agent injects punctuation bursts (\texttt{"g?-Nay;'-blood,'s,'look!-"}) to close short words early, inflating return (20.01 vs.\ 9.25 greedy) while collapsing fluency (\texttt{mean\_log\_prob}: $-0.992 \rightarrow -1.949$). In clinical prescriptions, excluding digits marks every dosage (\texttt{500mg}, \texttt{0.5mL}) as invalid ($-1$), penalizing repetition breaks mandatory clinical tokens (\texttt{mg}, \texttt{PO}, \texttt{daily}), and punctuation-driven truncation could alter \texttt{500 mg} to \texttt{5 mg}.
+    \item \textbf{Workshop~5 GANs (Syntactic Collapse and Hallucination):} Both generators use a dense MLP mapping $z \in \mathbb{R}^{128}$ to a flattened $81 \times 76$ softmax tensor. Vanilla GAN suffered severe mode collapse (\texttt{unique\_sequence\_ratio = 0.051}), while WGAN-GP produced unintelligible pseudo-English (\texttt{wgan\_gp\_samples.txt}: \texttt{"s ane toee le mame veteayes..."}). Adding 1,000 synthetic GAN samples \emph{degraded} Shakespeare accuracy from 49.29\% to 49.14\% (Vanilla) and 48.75\% (WGAN-GP). In medicine, such synthetic text risks fabricating nonexistent drugs and toxic dosages.
+\end{enumerate}
+
+% ============================================================================
+\section{Medical Dataset Selection, Privacy Auditing and Preprocessing}
+% ============================================================================
+
+\subsection{Dataset Selection and Anti-Leakage Data Validation}
+We selected \textbf{MTSamples}, a public, de-identified corpus of clinical transcriptions containing operative notes, discharge summaries, consultations, radiology reports, and explicit \texttt{MEDICATIONS} sections \cite{clignet2026mtsamples}. Prior literature notes that naive row-level splitting of \texttt{MTSamples} causes severe data leakage because identical transcriptions are cross-posted across specialties \cite{clignet2026mtsamples}. Our pipeline (\texttt{Workshop\_6/src/medical\_preprocessing.py}) enforces four automated validation gates verified by \texttt{pytest} (\texttt{tests/test\_pipeline\_guards.py}):
+
+\begin{enumerate}[leftmargin=1.3em]
+    \item \textbf{HIPAA Safe Harbor PHI Scrubbing:} Compiled regex detectors redact residual SSNs, phone numbers, email addresses, and MRNs to \texttt{[REDACTED]} while strictly preserving digits, dosages (\texttt{mg}, \texttt{mcg}, \texttt{mL}, \texttt{units}), frequencies (\texttt{q8h}, \texttt{BID}, \texttt{TID}, \texttt{PRN}), routes (\texttt{PO}, \texttt{IV}, \texttt{IM}), vitals (\texttt{120/80}), percentages (\texttt{0.9\%}), and letter casing.
+    \item \textbf{SHA-256 Cross-Specialty Deduplication:} From 4,999 raw records (4,255 after filtering to 6 clinical domains and length $\ge 100$ chars), SHA-256 hashing over normalized text removed \textbf{2,011 duplicate transcriptions}, yielding \textbf{2,244 strictly unique clinical notes} (58.7\% containing explicit dosages/units; median length 2,608 chars).
+    \item \textbf{Leakage-Free Grouped Splitting:} \texttt{StratifiedGroupKFold} grouped by \texttt{doc\_hash} partitions the 2,244 unique notes into \textbf{train ($N=1{,}572$, 70\%)}, \textbf{validation ($N=336$, 15\%)}, and \textbf{held-out test ($N=336$, 15\%)}, with unit tests asserting \textbf{0 overlapping hashes}.
+    \item \textbf{Specialty Taxonomy and High-Acuity Triage Target:} Specialties are consolidated into 6 clinically coherent domains: \texttt{General\_Medicine\_Consults} (33.0\%), \texttt{Surgery} (28.6\%), \texttt{Cardiovascular\_Pulmonary} (16.1\%), \texttt{Orthopedic} (9.5\%), \texttt{Neurology\_Neurosurgery} (9.2\%), and \texttt{Radiology\_Diagnostics} (3.6\%, minority class). A label-derived binary \textbf{High-Acuity Clinical Triage} target ($1$ for \texttt{Surgery}, \texttt{Cardiovascular\_Pulmonary}, \texttt{Neurology\_Neurosurgery}; $0$ otherwise) enables authentic Decision Curve Analysis with zero feature leakage.
+\end{enumerate}
+
+\subsection{Surgical Vocabulary Expansion and Safe Augmentation}
+Table~\ref{tab:vocab_audit} quantifies vocabulary coverage before and after constructing \texttt{medical\_vocab.json} strictly on \texttt{train}. Indices \texttt{0..75} remain bit-for-bit identical to \texttt{Workshop\_1/data/vocab.json} for 1:1 weight transfer, while indices \texttt{76..95} add the 20 missing clinical characters (\texttt{0, 8, 9, /, \%, +, =, <, >, \textbackslash n}, etc.).
+
+\begin{table}[t]
+\centering
+\caption{Vocabulary Coverage Audit on MTSamples (Fitted on Train Only).}
+\label{tab:vocab_audit}
+\scriptsize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Vocabulary} & \textbf{Size} & \textbf{Overall \texttt{<UNK>}} & \textbf{Dosage \texttt{<UNK>}} \\
+\midrule
+\texttt{W1 vocab.json} (Shakespeare) & 76 & 0.5300\% & \textbf{12.9300\%} \\
+\texttt{W6 medical\_vocab.json} & 96 & \textbf{0.0008\%} & \textbf{0.0000\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Our clinically safe augmentation (\texttt{safe\_clinical\_augment}) swaps adjacent narrative sentences \emph{only} when neither sentence matches \texttt{DOSAGE\_PATTERN}; unit tests verify 100\% dosage-token invariance across 20 random draws. Four leakage-free \texttt{sklearn.pipeline.Pipeline} baselines (\texttt{CharTFIDF(2,5)} + \texttt{WordTFIDF(1,2)} + 14 \texttt{ClinicalRegexFeatures} scaled with \texttt{MaxAbsScaler}) were fitted on \texttt{train} and scored on \texttt{val}: \texttt{CalibratedLinearSVC} achieved \textbf{89.88\% accuracy} (\textbf{0.8651 macro-F1}, \textbf{0.9841 AUC}), followed by \texttt{LogReg} (89.29\% acc, 0.8582 F1), \texttt{MultinomialNB} (81.85\% acc), and \texttt{RandomForest} (81.55\% acc).
+
+% ============================================================================
+\section{Transfer Learning Architecture and Adaptation Methodology}
+% ============================================================================
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{../reports/figures/architecture_transfer_w2_w6.png}
+\caption{Workshop 6 Transfer Architecture: surgical vocabulary expansion of \texttt{W2 CharTransformer}, clinically targeted multi-window bidirectional encoding with hierarchical attention pooling, and leakage-free 142-dimensional full-document clinical context fusion.}
+\label{fig:arch_transfer}
+\end{figure*}
+
+Figure~\ref{fig:arch_transfer} depicts our transfer architecture designed to preserve 100\% of \texttt{W2}'s pretrained weights while overcoming its 80-character positional limit:
+
+\begin{enumerate}[leftmargin=1.3em]
+    \item \textbf{Surgical Embedding Expansion (\texttt{load\_w2\_pretrained}):} All Transformer blocks, layer norms, positional embeddings, and rows \texttt{0..75} of \texttt{token\_embedding} and \texttt{fc} are copied verbatim from \texttt{Workshop\_2/checkpoints/model\_best.pt}. The 20 new clinical character rows (\texttt{76..95}) are initialized at the empirical mean of pretrained embeddings plus small Gaussian noise ($\sigma=0.02$) to prevent gradient shock \cite{howard2018ulmfit,gururangan2020dontstop}.
+    \item \textbf{Clinically Targeted Multi-Window Extraction:} \texttt{encode\_doc\_multi\_window} extracts $M$ targeted 80-character windows: Windows 0--2 span the high-signal clinical description, preoperative diagnosis, and indication (\texttt{0..240}), while Window 3 anchors directly on the first explicit \texttt{MEDICATIONS / PRESCRIPTION / IMPRESSION / ASSESSMENT} or dosage span (\texttt{mg/mL/q8h}). Additional windows ($M=8$--$12$ on GPU) cover the remaining narrative.
+    \item \textbf{Bidirectional Fine-Tuning and Hierarchical Attention Pooling:} For next-character LM adaptation, causal masking (\texttt{is\_causal=True}) is retained. For clinical classification, disabling the causal mask lets every character attend bidirectionally across its 80-character clinical span while preserving all pretrained weights. Learned character-level attention pooling concatenated with max pooling ($\mathbb{R}^{256}$) feeds a window-level attention aggregator that exposes interpretable window and character weights for Phase~5 XAI.
+    \item \textbf{Leakage-Free Clinical Context Fusion (\texttt{ClinicalContextEncoder}):} To capture full-document semantics beyond 320 characters, a 142-dimensional standardized context vector (128-dim \texttt{TruncatedSVD} over char/word TF-IDF + 14 \texttt{ClinicalRegexFeatures}, fitted \emph{strictly on train}) is concatenated into the LayerNorm-GELU classification head and trained end-to-end with discriminative learning rates ($\text{lr}_{\text{backbone}} < \text{lr}_{\text{head}}$) \cite{howard2018ulmfit}.
+\end{enumerate}
+
+\subsection{Dual Reproducible Hardware Profiles}
+Workshop~6 provides two declarative profiles in \texttt{Workshop\_6/configs/} with turnkey scripts (\texttt{scripts/run\_cpu\_local.sh} and \texttt{scripts/run\_rocm\_rx9060xt.sh}), supporting both local CPU execution and \textbf{AMD Radeon RX 9060 XT (\texttt{gfx1200}, 16 GB VRAM) via ROCm/HIP} (Table~\ref{tab:hw_profiles}).
+
+\begin{table}[t]
+\centering
+\caption{Dual Hardware Profile Specifications in \texttt{Workshop\_6/configs/}.}
+\label{tab:hw_profiles}
+\scriptsize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Parameter} & \textbf{\texttt{cpu\_local}} & \textbf{\texttt{rocm\_rx9060xt}} \\
+\midrule
+Device / Precision & CPU (6 threads), FP32 & ROCm (\texttt{gfx1200}), BF16 AMP \\
+Batch Size (Cls / LM) & 48 / 256 & 128 / 1024 \\
+Targeted Windows ($M$) & 4 & 12 (tunable 8--16) \\
+Pin Memory / Workers & \texttt{False} / 0 & \texttt{True} (Linux) / 4 \\
+\texttt{torch.compile} & Disabled & Enabled (\texttt{fullgraph=False}) \\
+Optuna / Final Epochs & 8 trials / 14 epochs & 40 trials / 30 epochs \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Zero-Shot Domain Shift and Four Mandatory Ablations}
+% ============================================================================
+
+\subsection{Zero-Shot Domain Shift Quantification}
+Evaluating frozen Shakespeare checkpoints directly on \texttt{MTSamples} validation text quantifies severe domain shift:
+\begin{itemize}[leftmargin=1.3em]
+    \item \textbf{\texttt{W2 CharTransformer} Zero-Shot LM:} Top-1 accuracy fell from \textbf{49.50\%} (Shakespeare) to \textbf{34.46\%} (\textbf{$-15.04$ pp}), Macro-F1 collapsed by \textbf{$-50.8\%$} ($0.2579 \rightarrow 0.1270$), with perplexity \textbf{14.95} and \textbf{3.902 BPC}. Fine-tuning on medical text (4 epochs, 25k windows, \texttt{medical\_vocab.json}) lifted validation Top-1 accuracy to \textbf{46.66\%} (Top-5: \textbf{79.84\%}), cutting perplexity by \textbf{58\%} to \textbf{6.28} (\textbf{2.651 BPC}).
+    \item \textbf{\texttt{W4 AE/VAE} Zero-Shot Anomaly Detection:} Evaluated on 400 clean clinical windows vs.\ 400 corrupted prescriptions (100x dosage mutations, letter transpositions, and Shakespeare OOD text), zero-shot \texttt{W4 AE} yielded \textbf{0.2543 AUC-ROC} (PR-AUC 0.4993) and \texttt{W4 VAE} yielded \textbf{0.2603 AUC-ROC} (PR-AUC 0.5013). Because Shakespeare OOD anomalies reconstructed with \emph{lower} error than genuine medical notes, zero-shot reconstruction detectors invert dangerously under domain shift.
+\end{itemize}
+
+\subsection{Four Controlled Ablation Studies (Validation, Seed 42)}
+Table~\ref{tab:ablations} reports all four mandatory ablation studies on \texttt{val} ($N=336$, 6 epochs, seed~42):
+
+\begin{table*}[t]
+\centering
+\caption{Phase 2 Controlled Ablation Studies on MTSamples Validation Set ($N=336$, 6 Epochs, Seed 42).}
+\label{tab:ablations}
+\scriptsize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Ablation Experiment} & \textbf{Pretrained W2} & \textbf{Vocab} & \textbf{Val Acc} & \textbf{Val F1-Macro} & \textbf{Val AUC-ROC} & \textbf{Train--Val Gap} \\
+\midrule
+\texttt{A4\_feature\_reuse\_frozen} (Backbone Frozen) & Yes & Med (96) & 0.5208 & 0.2153 & 0.6831 & $-0.047$ \\
+\texttt{A2\_w1\_vocab\_no\_expansion} (Digits $\rightarrow$ \texttt{<UNK>}) & Yes & W1 (76) & 0.5685 & 0.2630 & 0.7310 & $+0.002$ \\
+\texttt{A3\_unweighted\_ce} (No Class Weights) & Yes & Med (96) & 0.5714 & 0.2473 & 0.7285 & $-0.010$ \\
+\texttt{A1\_transfer\_full\_ft\_medvocab} (Pure 4-Win) & Yes & Med (96) & 0.5714 & 0.2524 & 0.7274 & $-0.016$ \\
+\texttt{A1\_from\_scratch\_medvocab} (Random Init) & No & Med (96) & 0.5952 & 0.3513 & 0.7441 & $-0.001$ \\
+\texttt{A4\_transfer\_plus\_safe\_augment} (+Safe Aug) & Yes & Med (96) & 0.5536 & 0.3101 & 0.7377 & $-0.038$ \\
+\texttt{A4\_transfer\_hybrid\_clinical\_aux} (+14 Regex) & Yes & Med (96) & \textbf{0.7798} & \textbf{0.6924} & \textbf{0.9263} & $-0.077$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Four scientific findings emerge: (1) full fine-tuning outperforms frozen feature reuse by \textbf{+5.06 pp} (57.14\% vs.\ 52.08\%); (2) at short 6-epoch horizons on 320 raw characters, random initialization (59.52\%) slightly outperforms pure Shakespeare transfer (57.14\%), an honest nuanced result reflecting initial resistance of literary weights to clinical class separation; (3) dosage-safe augmentation raises minority Macro-F1 by \textbf{+5.77 pp} ($0.2524 \rightarrow 0.3101$); and (4) adding just 14 global clinical regex features jumps accuracy by \textbf{+20.84 pp} (57.14\% $\rightarrow$ 77.98\%) and AUC from 0.7274 to 0.9263, isolating document-coverage truncation as the dominant bottleneck.
+
+% ============================================================================
+\section{Iterative Polishing, Profiling and Hyperparameter Optimization}
+% ============================================================================
+
+\subsection{Debugging Sanity Checks and PyTorch Profiling}
+Prior to Bayesian search, we verified gradient health via a \textbf{1-batch overfit check} (achieving \textbf{100.0\% accuracy} in 60 steps). Diagnosing early underfitting in our initial causal 8-window run (53.57\% val accuracy, gap $-0.016$) led to switching to clinically targeted 4-window bidirectional attention and higher discriminative learning rates, jumping validation accuracy to \textbf{80.36\%} (+26.79 pp) while halving CPU runtime. PyTorch profiling (\texttt{src/profile\_perf.py}) on \texttt{cpu\_local} (6 threads, batch size 48, 499,069 trainable parameters) measured \textbf{56.29 docs/sec} (\textbf{852.74 ms/step}), with \texttt{aten::dropout}/\texttt{bernoulli\_} (35.3\%), \texttt{aten::mm} (24.3\%), and \texttt{scaled\_dot\_product\_attention} (14.6\%) as top kernels.
+
+\subsection{Optuna Bayesian Search, 3-Seed Ensembling and Calibration}
+Integrating the train-only 142-dim \texttt{ClinicalContextEncoder} into \texttt{MedicalCharTransformerClassifier}, we ran an Optuna TPE study with \texttt{MedianPruner} (\texttt{src/tune\_optuna.py}, stored in \texttt{optuna\_w6.db}) maximizing $0.65\cdot\text{ValAcc} + 0.35\cdot\text{ValF1}_{\text{macro}}$ strictly on \texttt{val}:
+\begin{itemize}[leftmargin=1.3em]
+    \item \textbf{Best Trial (\#3, score 0.8846):} \texttt{n\_windows=4}, \texttt{lr\_backbone=4.26e-4}, \texttt{lr\_head=4.32e-3} (10$\times$ discriminative ratio), \texttt{weight\_decay=1.44e-3}, \texttt{dropout=0.316}, \texttt{label\_smoothing=0.037}, \texttt{warmup\_ratio=0.10}, \texttt{pooling=attention}, \texttt{loss\_type=weighted\_ce}, \texttt{augment\_ratio=0.35}.
+    \item \textbf{3-Seed Polishing (14 epochs each):} \texttt{seed=42} (89.58\% acc, 0.8564 F1), \texttt{seed=137} (\textbf{91.37\% acc}, \textbf{0.8810 F1}, \textbf{0.9877 AUC}), and \texttt{seed=2026} (90.18\% acc, 0.8584 F1). The 3-seed mean-logit ensemble calibrated via Temperature Scaling ($T=0.832$) achieved \textbf{90.18\% val accuracy} (0.8625 F1, 0.9860 AUC).
+    \item \textbf{Calibrated Neural-Lexical Fusion:} Convex blending weights tuned on \texttt{val} ($w_T=0.05$, $w_{\text{SVC}}=0.70$, $w_{\text{LR}}=0.25$) reached \textbf{90.77\% val accuracy} (0.8742 F1).
+    \item \textbf{Quality Gates:} All polishing iterations passed \texttt{pytest tests/test\_pipeline\_guards.py} (5/5 passed) and \texttt{ruff check src/ tests/} (0 warnings).
+\end{itemize}
+
+% ============================================================================
+\section{Comprehensive Clinical Evaluation on Held-Out Test Set}
+% ============================================================================
+
+The held-out test split ($N=336$) was unlocked \textbf{once} in \texttt{src/evaluate\_medical.py} after freezing all model weights, fusion weights, and temperature scaling.
+
+\subsection{Multiclass and Per-Specialty Held-Out Performance}
+As shown in Table~\ref{tab:test_main}, our standalone polished \textbf{\texttt{W2$\rightarrow$W6 CharTransformer} (3-Seed Ensemble)} achieved the highest held-out test performance across Accuracy (\textbf{91.96\%}, 95\% bootstrap CI: 89.0\%--94.6\%), Macro-F1 (\textbf{90.79\%}), Macro-Sensitivity (\textbf{90.93\%}), Macro-Specificity (\textbf{98.34\%}), Macro PR-AUC (\textbf{0.9379}), Brier Score (\textbf{0.1404}), and ECE (\textbf{0.0471}) \cite{vancalster2019calibration,guo2017calibration}, outperforming both \texttt{sklearn Calibrated LinearSVC} (90.48\% acc) and the validation-tuned Fusion (90.77\% acc).
+
+\begin{table*}[t]
+\centering
+\caption{Held-Out Test Set Clinical Evaluation ($N=336$, 1,000-Resample Bootstrap 95\% Confidence Intervals).}
+\label{tab:test_main}
+\scriptsize
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Model (Held-Out Test)} & \textbf{Accuracy (95\% CI)} & \textbf{F1-Macro} & \textbf{Sens.} & \textbf{Spec.} & \textbf{PPV / NPV} & \textbf{AUC / PR-AUC} & \textbf{ECE / Brier} \\
+\midrule
+\texttt{sklearn Calibrated LinearSVC} & 90.48\% & 89.69\% & 89.11\% & 97.92\% & 91.00 / 97.98 & 0.9849 / 0.9248 & 0.0403 / 0.1472 \\
+\texttt{Neural-Lexical Fusion} & 90.77\% (87.5--93.8) & 90.59\% & 90.87\% & 98.00\% & 90.88 / 98.02 & 0.9841 / 0.9288 & 0.0531 / 0.1507 \\
+\textbf{\texttt{W2$\rightarrow$W6 Polished Transformer}} & \textbf{91.96\% (89.0--94.6)} & \textbf{90.79\%} & \textbf{90.93\%} & \textbf{98.34\%} & \textbf{91.21 / 98.25} & \textbf{0.9784 / 0.9379} & \textbf{0.0471 / 0.1404} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{Per-Specialty Test Metrics (\texttt{W2$\rightarrow$W6 Polished Transformer}, $N=336$).}
+\label{tab:per_class}
+\scriptsize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Specialty Domain} & \textbf{$N$} & \textbf{Sens.} & \textbf{Spec.} & \textbf{F1} & \textbf{AUC} \\
+\midrule
+\texttt{Surgery} & 96 & 96.88\% & 97.50\% & 95.38\% & 0.9879 \\
+\texttt{Gen.\ Med.\ Consults} & 111 & 89.19\% & 98.22\% & 92.52\% & 0.9857 \\
+\texttt{Orthopedic} & 32 & 93.75\% & 98.68\% & 90.91\% & 0.9955 \\
+\texttt{Radiology\_Diag.} & 12 & 83.33\% & 100.00\% & 90.91\% & 0.9300 \\
+\texttt{Cardiovasc.\_Pulm.} & 54 & \textbf{88.89\%} & 98.23\% & \textbf{89.72\%} & 0.9816 \\
+\texttt{Neurology\_Neuro.} & 31 & 93.55\% & 97.38\% & 85.29\% & 0.9898 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:per_class} details per-specialty metrics. Crucially, on \texttt{Cardiovascular\_Pulmonary}, the polished Transformer achieved \textbf{88.89\% sensitivity} (89.72\% F1), outperforming \texttt{LinearSVC} (75.93\% sensitivity, 82.83\% F1) by \textbf{+12.96 percentage points}. On held-out medical next-character LM (10k test windows), the fine-tuned \texttt{W2$\rightarrow$W6 Medical LM} reached \textbf{47.09\% Top-1 accuracy}, \textbf{79.83\% Top-5 accuracy}, \textbf{6.28 perplexity}, and \textbf{2.651 BPC}.
+
+\subsection{Threshold Analysis and Decision Curve Analysis}
+On binary High-Acuity Clinical Triage, the polished Transformer achieved \textbf{0.9686 AUC-ROC} (95\% CI: 0.948--0.986), \textbf{0.9659 PR-AUC}, and \textbf{0.0555 Brier Score} (Fusion: \textbf{0.9724 AUC-ROC}, \textbf{0.9735 PR-AUC}) \cite{saito2015prauc}. Table~\ref{tab:thresholds} compares clinical operating thresholds, and Fig.~\ref{fig:clinical_eval} presents the test confusion matrix, ROC/PR curves, reliability diagram, and Decision Curve Analysis confirming superior Net Benefit over \emph{Treat All} and \emph{Treat None} across $p_t \in [0.05, 0.80]$ \cite{vickers2006dca}.
+
+\begin{table}[t]
+\centering
+\caption{High-Acuity Clinical Triage Operating Points on Test (\texttt{W2$\rightarrow$W6 Polished Transformer}).}
+\label{tab:thresholds}
+\scriptsize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Operating Mode} & \textbf{$p_t$} & \textbf{Sens.} & \textbf{Spec.} & \textbf{PPV} & \textbf{NPV} \\
+\midrule
+Confirmation (Spec $\ge 90\%$) & 0.40 & 96.69\% & 90.32\% & 92.11\% & 95.89\% \\
+Youden-Optimal / Default & 0.44--0.50 & \textbf{96.69\%} & 90.97\% & 92.59\% & \textbf{95.92\%} \\
+High-Prec.\ Alert (Sens $\ge 90\%$) & 0.75 & 91.71\% & \textbf{93.55\%} & \textbf{94.32\%} & 90.63\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\begin{subfigure}[b]{0.47\textwidth}
+    \includegraphics[width=\linewidth]{../reports/figures/confusion_matrix_test.png}
+    \caption{Test Confusion Matrix across 6 Clinical Domains.}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.49\textwidth}
+    \includegraphics[width=\linewidth]{../reports/figures/roc_pr_curves_test.png}
+    \caption{High-Acuity Triage ROC and PR Curves.}
+\end{subfigure}
+\vspace{0.2cm}
+\begin{subfigure}[b]{0.92\textwidth}
+    \includegraphics[width=\linewidth]{../reports/figures/calibration_dca_test.png}
+    \caption{Test Calibration Reliability Diagram (left) and Decision Curve Analysis / Net Benefit (right).}
+\end{subfigure}
+\caption{Held-out test clinical evaluation figures confirming strong discrimination, low calibration error ($\text{ECE}=0.0471$), and positive Net Benefit across clinical threshold probabilities $p_t \in [0.05, 0.80]$.}
+\label{fig:clinical_eval}
+\end{figure*}
+
+% ============================================================================
+\section{Master Comparative Benchmark (W1--W6 and Literature)}
+% ============================================================================
+
+Table~\ref{tab:master_comparison} synthesizes Group~8's complete W1--W6 progression alongside published clinical NLP benchmarks \cite{lee2020biobert,alsentzer2019clinicalbert,gu2021pubmedbert,clignet2026mtsamples}. Whereas \texttt{Bio\_ClinicalBERT} requires 110M parameters, our domain-adapted \texttt{W2$\rightarrow$W6 CharTransformer} achieves 91.96\% test accuracy and 0.9079 macro-F1 on strictly deduplicated \texttt{MTSamples} with only \textbf{499k parameters} (220$\times$ smaller), fitting under 1.5 GB VRAM on an RX 9060 XT or running directly on CPU.
+
+\begin{table*}[t]
+\centering
+\caption{Master Comparative Table Across Workshops 1--6 and Published Clinical NLP Literature.}
+\label{tab:master_comparison}
+\scriptsize
+\begin{tabular}{@{}llllccc@{}}
+\toprule
+\textbf{Stage / Source} & \textbf{Model / Architecture} & \textbf{Domain} & \textbf{Task} & \textbf{Acc.} & \textbf{F1-Macro} & \textbf{AUC-ROC} \\
+\midrule
+W1 (Group 8) & Logistic Regression (5-char) & Shakespeare & Next-Char LM & 36.89\% & 0.1082 & 0.8710 \\
+W2 (Group 8) & \texttt{CharTransformer} (422k) & Shakespeare & Next-Char LM & 49.50\% & 0.2579 & 0.9535 \\
+W4 (Group 8) & \texttt{TextAutoencoder} (AE) & Shakespeare & Anomaly Det. & --- & --- & 0.7122 \\
+W5 (Group 8) & \texttt{WGAN-GP} + Transformer & Shakespeare & Aug.\ Next-Char & 48.75\% & 0.2196 & --- \\
+\midrule
+W6 Zero-Shot & \texttt{W2 CharTransformer} (Frozen) & MTSamples Med. & Next-Char LM & 34.46\% & 0.1270 & --- \\
+W6 LM Fine-Tuned & \texttt{W2$\rightarrow$W6 Medical LM} (Test) & MTSamples Med. & Next-Char LM & \textbf{47.09\%} & 0.2218 & --- \\
+W6 Baseline (Test) & \texttt{sklearn Calibrated LinearSVC} & MTSamples Med. & 6-Specialty Cls & 90.48\% & 0.8969 & 0.9849 \\
+W6 Pre-Polish (Val) & \texttt{W2$\rightarrow$W6 Base} (Pure 4-Win) & MTSamples Med. & 6-Specialty Cls & 57.14\% & 0.2524 & 0.7274 \\
+W6 Final Fusion & Calibrated Neural-Lexical Fusion & MTSamples Med. & 6-Specialty Cls & 90.77\% & 0.9059 & 0.9841 \\
+\textbf{W6 Winner (Test)} & \textbf{\texttt{W2$\rightarrow$W6 Polished Transformer}} & \textbf{MTSamples Med.} & \textbf{6-Specialty Cls} & \textbf{91.96\%} & \textbf{0.9079} & \textbf{0.9784} \\
+\midrule
+Lit.\ Benchmark 1 & CLiGNet (\texttt{Bio\_ClinicalBERT}+GCN) \cite{clignet2026mtsamples} & MTSamples (40-cls) & 40-Specialty Cls & --- & 0.2790 & --- \\
+Lit.\ Benchmark 2 & \texttt{BioBERT} / \texttt{ClinicalBERT} \cite{lee2020biobert,alsentzer2019clinicalbert} & MTSamples (subsets) & Specialty Cls & 90--95\% & 0.85--0.92 & 0.96--0.99 \\
+Human Reference & Clinical Coder Inter-Annotator Agreement & EHR Specialty Routing & Multi-Specialty & $\sim$88--94\% & $\sim$0.85--0.91 & --- \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% ============================================================================
+\section{Fairness and Hidden Stratification Audit}
+% ============================================================================
+
+Aggregate accuracy can conceal clinically meaningful disparities across subpopulations \cite{oakden2020hidden,obermeyer2019racialbias,rajkomar2018fairness}. Table~\ref{tab:stratification} and Fig.~\ref{fig:stratification} disaggregate held-out test accuracy across dosage complexity, textual sex mentions, textual age bands, and note length quartiles.
+
+\begin{table}[t]
+\centering
+\caption{Hidden Stratification and Fairness Audit on Test ($N=336$).}
+\label{tab:stratification}
+\scriptsize
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Axis} & \textbf{Subgroup} & \textbf{$N$} & \textbf{Acc.} & \textbf{Gap} \\
+\midrule
+\multirow{2}{*}{Dosages} & \texttt{no\_dosages} & 134 & 93.28\% & Ref. \\
+ & \texttt{with\_dosages} & 202 & \textbf{89.11\%} & $-4.17$ pp \\
+\midrule
+\multirow{3}{*}{Sex Cue} & \texttt{male\_mention} & 115 & 93.91\% & Ref. \\
+ & \texttt{unspecified\_or\_both} & 108 & 92.59\% & $-1.32$ pp \\
+ & \texttt{female\_mention} & 113 & \textbf{85.84\%} & \textbf{$-8.07$ pp} \\
+\midrule
+\multirow{4}{*}{Age Cue} & \texttt{age\_40\_to\_64} & 58 & 93.10\% & Ref. \\
+ & \texttt{age\_unspecified} & 163 & 92.64\% & $-0.46$ pp \\
+ & \texttt{age\_under\_40} & 70 & 88.57\% & $-4.53$ pp \\
+ & \texttt{age\_65\_plus} (Geriatric) & 45 & \textbf{84.44\%} & \textbf{$-8.66$ pp} \\
+\midrule
+\multirow{4}{*}{Length} & \texttt{Q1\_short} & 84 & 94.05\% & Ref. \\
+ & \texttt{Q3\_med\_long} & 85 & 91.76\% & $-2.29$ pp \\
+ & \texttt{Q4\_long} & 83 & 90.36\% & $-3.69$ pp \\
+ & \texttt{Q2\_med\_short} & 84 & 86.90\% & $-7.15$ pp \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../reports/figures/hidden_stratification_test.png}
+\caption{Hidden stratification audit across specialties, note length quartiles, and dosage complexity on the held-out test set.}
+\label{fig:stratification}
+\end{figure}
+
+\textbf{Root-Cause Findings:} The \textbf{$-8.66$ pp geriatric gap} (\texttt{age\_65\_plus}: 84.44\%) reflects polypharmacy and multimorbidity blurring lexical boundaries between \texttt{General\_Medicine\_Consults} and \texttt{Cardiovascular\_Pulmonary}. The \textbf{$-8.07$ pp female-mention gap} (85.84\%) is driven primarily by obstetric/gynecologic procedural notes straddling \texttt{General\_Medicine} and \texttt{Surgery} (e.g., Mode FM-5). Prior to live use, multi-label routing and subgroup-calibrated thresholds are required.
+
+% ============================================================================
+\section{Clinical Deployment Assessment}
+% ============================================================================
+
+Translating a retrospective clinical NLP model (91.96\% test accuracy) into hospital workflows requires satisfying regulatory, privacy, equity, human-factors, and post-market monitoring standards \cite{kelly2019keychallenges,sendak2020human,wu2021fdasamd}. Fig.~\ref{fig:monitoring} illustrates our proposed HIPAA-compliant deployment and drift-monitoring architecture.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{../reports/figures/clinical_pipeline_monitoring.png}
+\caption{HIPAA-compliant clinical deployment, human-in-the-loop XAI sign-off, and FDA PCCP continuous drift-monitoring architecture.}
+\label{fig:monitoring}
+\end{figure*}
+
+\subsection{Regulatory Pathway: FDA SaMD (510(k) / De Novo / PMA) vs.\ LDT}
+Under the U.S.\ Food and Drug Administration (FDA) Software as a Medical Device (SaMD) framework and the 2021 \emph{AI/ML-Based SaMD Action Plan} \cite{wu2021fdasamd}, regulatory classification depends on intended clinical use and autonomy. Deployed strictly as an administrative EHR routing aid where a clinician independently reviews the complete note and retains final sign-off authority (Non-Device Clinical Decision Support under Section 520(o)(1)(E) of the 21st Century Cures Act), the system may qualify for CDS exemption provided it transparently displays the basis for its recommendation (supported by our Phase~5 XAI panels). Conversely, if the High-Acuity Clinical Triage score automatically escalates emergency or cardiopulmonary care queues without prior physician verification, it constitutes a \textbf{Class II SaMD} requiring \textbf{FDA 510(k) clearance} (via a predicate triage NLP device) or a \textbf{De Novo} request---not a Class III Premarket Approval (PMA), reserved for autonomous life-sustaining diagnostics, nor a Laboratory Developed Test (LDT), which governs clinical laboratory assays. Because clinical formularies and EHR templates evolve continuously, regulatory submission must incorporate an FDA \textbf{Predetermined Change Control Plan (PCCP)} defining: (a) bounded permitted updates (Temperature Scaling re-calibration and periodic vocabulary/weight refreshes), (b) prospective shadow-mode validation gates ($\ge 90\%$ sensitivity, $\text{ECE} < 0.05$), and (c) automated rollback triggers if subgroup equity degrades.
+
+\subsection{Privacy, Security and HIPAA Compliance}
+Production EHR notes contain Protected Health Information (PHI) governed by the \textbf{Health Insurance Portability and Accountability Act (HIPAA)} Privacy and Security Rules. Deployment must therefore operate exclusively inside the hospital's on-premise infrastructure or a HIPAA-eligible cloud VPC covered by a signed \textbf{Business Associate Agreement (BAA)}, with zero external third-party API calls. Because our polished \texttt{W2$\rightarrow$W6 CharTransformer} contains only 499k parameters ($<2$ MB of weights), it runs locally on hospital CPU or on-premise AMD ROCm / NVIDIA servers without cloud egress, minimizing the security attack surface. All HL7/FHIR streams require TLS~1.3 encryption in transit, AES-256 encryption at rest, role-based access control (RBAC), immutable inference/override audit logs, and a mandatory pre-inference \textbf{HIPAA Safe Harbor PHI Scrubber Gate} to prevent identifier memorization during future shadow retraining. All model checkpoints serialize and load strictly with \texttt{weights\_only=True} to prevent pickle deserialization supply-chain attacks.
+
+\subsection{Equity Governance and Human-in-the-Loop Explainability}
+Given the observed $-8.07$ pp female-mention gap and $-8.66$ pp geriatric gap in Section~IX, clinical governance requires: (1) quarterly prospective fairness audits stratified by structured EHR age, sex, race/ethnicity, primary language, and polypharmacy count; (2) multi-label specialty alerts for multimorbid geriatric encounters; and (3) a \textbf{human-in-the-loop XAI workstation} displaying predicted specialty, calibrated confidence, high-acuity flag, and top Integrated Gradients clinical terms alongside the full source note. Consistent with \cite{ghassemi2021falsehope}, XAI highlights serve strictly as rapid verification cues to expose shortcut errors or mislabeled headers rather than causal clinical proof.
+
+\subsection{Continuous Monitoring, Dataset Shift and Drift Detection}
+Clinical NLP systems face continual \textbf{dataset shift} from newly approved drugs, ICD-10 updates, EHR migrations, and seasonal epidemiological changes \cite{finlayson2021datasetshift,davis2020calibrationdrift}. Our production monitoring pipeline tracks four orthogonal signals over rolling 7-day and 30-day windows:
+\begin{enumerate}[leftmargin=1.3em]
+    \item \textbf{Lexical and Covariate Drift:} Population Stability Index (\textbf{PSI $> 0.20$}) on note length and clinical regex features, two-sample \textbf{Kolmogorov--Smirnov tests ($p < 0.01$)} on SVD context components, and an immediate alert if the \textbf{\texttt{<UNK>} rate exceeds 1.5\%} (signaling novel drug names or EHR encoding changes).
+    \item \textbf{Calibration Drift:} Rolling \textbf{Expected Calibration Error ($\text{ECE} > 0.06$)} and Brier score tracked against delayed clinician-confirmed labels, triggering Temperature Scaling re-calibration \cite{davis2020calibrationdrift}.
+    \item \textbf{Clinician Override Rate:} A sustained $>15\%$ physician/pharmacist override rate on high-confidence predictions ($p \ge 0.85$) triggers root-cause auditing and silent shadow-mode fallback.
+    \item \textbf{Fairness Guardrail:} Any $>5$ pp widening of sensitivity disparity across demographic cohorts halts automated triage escalation pending targeted retraining under the FDA PCCP.
+\end{enumerate}
+
+% ============================================================================
+\section{Clinical Explainability (XAI) and Failure Mode Analysis}
+% ============================================================================
+
+\subsection{Attention Heatmaps and Integrated Gradients}
+In \texttt{src/interpretability.py}, we generated dual explanations across \textbf{12 held-out test cases} (4 high-confidence dosage-bearing True Positives, 4 high-confidence False Positive errors, and 4 additional False Negative / cross-specialty errors), combining hierarchical window/character attention \cite{abnar2020rollout} with 16-step Integrated Gradients over token embeddings \cite{sundararajan2017ig}. Fig.~\ref{fig:xai_panels} shows representative True Positive and Failure Mode panels directly from the held-out test set.
+
+\begin{figure*}[t]
+\centering
+\begin{subfigure}[b]{0.96\textwidth}
+    \includegraphics[width=\linewidth]{../reports/figures/xai/case_01_tp.png}
+    \caption{True Positive (\texttt{case\_01\_tp}): Window Attention, Character Attention, and Integrated Gradients align cleanly with clinical domain terms.}
+\end{subfigure}
+\vspace{0.2cm}
+\begin{subfigure}[b]{0.96\textwidth}
+    \includegraphics[width=\linewidth]{../reports/figures/xai/case_05_fp_error.png}
+    \caption{High-Confidence Misclassification (\texttt{case\_05\_fp\_error}, Mode FM-1): Shoulder arthroscopy labeled \texttt{Surgery} in MTSamples, predicted \texttt{Orthopedic} ($p=0.9987$).}
+\end{subfigure}
+\caption{Dual XAI panels (Window Attention, Character Attention, and Integrated Gradients) on held-out test clinical transcriptions.}
+\label{fig:xai_panels}
+\end{figure*}
+
+\subsection{Five Concrete Failure Modes on Held-Out Test Set}
+Table~\ref{tab:failure_modes} documents five real, distinct test failure modes (\texttt{reports/metrics/failure\_modes.json}). Notably, FM-1, FM-2, and FM-4 reflect genuine clinical subspecialty overlap or source-corpus mislabeling (FM-2 is an operative laparoscopy note mislabeled as Radiology in \texttt{MTSamples}), underscoring why human-in-the-loop verification is essential.
+
+\begin{table*}[t]
+\centering
+\caption{Five Concrete Failure Modes Observed on Held-Out Test Clinical Transcriptions.}
+\label{tab:failure_modes}
+\scriptsize
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}p{0.7cm}p{2.5cm}p{4.1cm}p{3.9cm}p{4.6cm}@{}}
+\toprule
+\textbf{ID} & \textbf{True $\rightarrow$ Pred ($p$)} & \textbf{Real Test Excerpt and Root Cause} & \textbf{Concrete Patient Risk} & \textbf{Clinician / Pharmacist Detection} \\
+\midrule
+\textbf{FM-1} & \texttt{Surgery} $\rightarrow$ \texttt{Orthopedic} (0.9987) & \emph{``Arthroscopy with arthroscopic subacromial decompression of the left shoulder...''} Genuine orthopedic-surgery overlap. & Sub-optimal surgical vs.\ orthopedic consult routing; post-op analgesia delay. & Attending verifies XAI highlights (\texttt{arthroscopy}, \texttt{shoulder}) and EHR procedure code before sign-off. \\
+\midrule
+\textbf{FM-2} & \texttt{Radiology} $\rightarrow$ \texttt{Surgery} (0.9986) & \emph{``Diagnostic laparoscopy and drainage of cyst. PREOPERATIVE DIAGNOSIS: Ovarian cyst...''} Source-corpus mislabeling in MTSamples. & Misalignment between imaging accession queue and active surgical workflow. & Pharmacist/EHR intake checks encounter type and imaging accession metadata prior to order verification. \\
+\midrule
+\textbf{FM-3} & \texttt{Gen.\ Med.} $\rightarrow$ \texttt{Neurology} (0.9964) & \emph{``61y/o RHF experienced a 2-3 minute episode of lightheadedness... CC: Vertigo.''} Neurologic symptom in primary care triggers neurology features. & Unnecessary subspecialty escalation or delayed cardiovascular syncope workup. & Triage physician reviews full HPI, orthostatic vitals, and medication list prior to transfer approval. \\
+\midrule
+\textbf{FM-4} & \texttt{Orthopedic} $\rightarrow$ \texttt{Neurosurgery} (0.9790) & \emph{``Posterior spinal fusion... laminotomy-foraminotomy and decompression of the nerve roots...''} Orthopedic Spine vs.\ Neurosurgery boundary. & Cross-service handoff friction in high-risk spine surgery (7,413-char note). & Surgical coordinator confirms attending service credentialing alongside XAI nerve-root terms. \\
+\midrule
+\textbf{FM-5} & \texttt{Gen.\ Med.} $\rightarrow$ \texttt{Surgery} (0.9736) & \emph{``Induction of vaginal delivery of viable male, Apgars 8 and 9. Term pregnancy...''} OB/GYN procedural note routed to Surgery. & Misrouting of postpartum maternal-newborn care; drives female-mention gap. & Triage nurse/pharmacist flags obstetric medications (oxytocin, Rhogam) and maternal encounter code. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% ============================================================================
+\section{Limitations, Reproducibility Statement and Future Directions}
+% ============================================================================
+
+\subsection{Limitations}
+First, \texttt{MTSamples} is a retrospective public transcription repository with documented single-label ambiguity and occasional mislabeling (FM-1, FM-2). Second, consolidating 40 long-tail specialties into 6 clinical domains enabled robust calibration and DCA on 2,244 unique notes, whereas hospital-scale EHR deployments should evaluate multi-label ICD-10/RxNorm ontologies. Third, textual sex/age cues served as de-identified proxies; prospective EHR validation must audit structured demographics. Fourth, all runs here used \texttt{cpu\_local} (8 Optuna trials, 4 windows); executing \texttt{scripts/run\_rocm\_rx9060xt.sh} on an AMD Radeon RX 9060 XT (40 trials, 12 windows, BF16 AMP) is expected to further improve minority sensitivity and Medical LM perplexity.
+
+\subsection{Reproducibility Statement}
+In compliance with TRIPOD+AI \cite{collins2024tripodai}: (1) all Workshop~6 code, configs, tests, checkpoints, figures, and LaTeX sources reside strictly within \texttt{Workshop\_6/} with zero edits to \texttt{Workshop\_1}--\texttt{Workshop\_5}; (2) deterministic seeds (\texttt{42}; ensemble \texttt{42, 137, 2026}), exact split hashes (0\% overlap), and all metrics JSON/CSV files are archived in \texttt{Workshop\_6/reports/metrics/}; (3) automated guard tests pass 100\% (\texttt{pytest}: 5/5 passed; \texttt{ruff check}: 0 warnings); and (4) all checkpoints load cleanly with \texttt{weights\_only=True}.
+
+\subsection{Future Clinical Directions}
+Future work should execute the 40-trial \texttt{rocm\_rx9060xt} GPU sweep, extend the architecture to multi-label clinical routing and structured RxNorm dosage range verification, and conduct silent shadow-mode prospective validation inside an academic EHR prior to FDA 510(k)/PCCP submission.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

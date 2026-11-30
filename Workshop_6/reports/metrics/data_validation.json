@@ -1,0 +1,132 @@
+{
+  "dataset": "MTSamples (public de-identified clinical transcriptions)",
+  "raw_rows": 4999,
+  "after_specialty_filter": 4255,
+  "duplicates_removed_by_sha256": 2011,
+  "final_unique_documents": 2244,
+  "split_sizes": {
+    "train": 1572,
+    "val": 336,
+    "test": 336
+  },
+  "split_hash_overlaps": {
+    "train_val": 0,
+    "train_test": 0,
+    "val_test": 0
+  },
+  "phi_patterns_scrubbed": {
+    "ssn": 0,
+    "phone": 1,
+    "email": 0,
+    "mrn": 0
+  },
+  "docs_with_dosages_pct": 58.73440285204992,
+  "median_char_len": 2745.5,
+  "vocab_audit": {
+    "w1_vocab_size": 76,
+    "medical_vocab_size": 89,
+    "added_tokens_count": 13,
+    "added_tokens": [
+      "\n",
+      "#",
+      "%",
+      "*",
+      "+",
+      "/",
+      "0",
+      "8",
+      "9",
+      "<",
+      "=",
+      "_",
+      "\u2019"
+    ],
+    "total_corpus_chars": 7011790,
+    "w1_unk_rate_overall": 0.005264846779495678,
+    "w1_unk_rate_dosages": 0.12933864915572232,
+    "medical_unk_rate_overall": 7.843931435482238e-06,
+    "medical_unk_rate_dosages": 0.0,
+    "top_missing_w1_chars": [
+      [
+        "0",
+        15258
+      ],
+      [
+        "/",
+        5018
+      ],
+      [
+        "8",
+        3877
+      ],
+      [
+        "9",
+        3752
+      ],
+      [
+        "\n",
+        2244
+      ],
+      [
+        "_",
+        2085
+      ],
+      [
+        "#",
+        1900
+      ],
+      [
+        "%",
+        1649
+      ],
+      [
+        "+",
+        515
+      ],
+      [
+        "*",
+        403
+      ],
+      [
+        "\u2019",
+        78
+      ],
+      [
+        "=",
+        61
+      ],
+      [
+        "<",
+        21
+      ],
+      [
+        ">",
+        14
+      ],
+      [
+        "\u00b0",
+        8
+      ],
+      [
+        "\u201c",
+        5
+      ],
+      [
+        "\u201d",
+        5
+      ],
+      [
+        "@",
+        5
+      ],
+      [
+        "\u00b5",
+        3
+      ],
+      [
+        "\u00e9",
+        2
+      ]
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "profile": "cpu_local",
+  "device": "CPU (6 threads)",
+  "batch_size": 48,
+  "n_windows": 4,
+  "amp": false,
+  "trainable_params": 499069,
+  "docs_per_sec": 56.29,
+  "ms_per_step": 852.74,
+  "peak_vram_mb": 0.0,
+  "torch_compile_status": "skipped_on_cpu_profile"
+}

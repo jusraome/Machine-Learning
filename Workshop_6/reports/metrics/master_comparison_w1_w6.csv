@@ -1,0 +1,9 @@
+stage,model,domain,task,accuracy,f1_macro,auc_roc
+W1 (Shakespeare),Logistic Regression (5-char),Shakespeare,Next-Char LM,0.3689,0.1082,0.871
+W2 (Shakespeare),CharTransformer (422k),Shakespeare,Next-Char LM,0.495,0.2579,0.9535
+W6 Zero-Shot,W2 CharTransformer (Zero-Shot),MTSamples Medical,Next-Char LM,0.34456,0.12702897573812155,
+W6 LM Fine-Tuned,W2→W6 Medical CharTransformer LM,MTSamples Medical,Next-Char LM,0.4709,0.2218222397136148,
+W6 Baseline (Test),sklearn Calibrated LinearSVC,MTSamples Medical,Specialty Cls (6-cls),0.9047619047619048,0.8968653833772152,0.9848674702842163
+W6 Pre-Polish (Val),W2→W6 CharTransformer Base,MTSamples Medical,Specialty Cls (6-cls),0.5714285714285714,0.252428232891821,0.7273710734255614
+W6 Polished (Test),W2→W6 CharTransformer (Optuna+3xEns),MTSamples Medical,Specialty Cls (6-cls),0.9196428571428571,0.9078998425067694,0.9784356595289913
+W6 Final (Test),Calibrated Neural-Lexical Fusion,MTSamples Medical,Specialty Cls (6-cls),0.9077380952380952,0.905905348525005,0.984149998207633

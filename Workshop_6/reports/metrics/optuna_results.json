@@ -1,0 +1,75 @@
+{
+  "profile": "cpu_local",
+  "n_trials_total": 10,
+  "best_trial_number": 3,
+  "best_composite_score": 0.8845550487603626,
+  "best_params": {
+    "n_windows": 4,
+    "lr_backbone": 0.0004260191564579362,
+    "lr_head": 0.004321034018094876,
+    "weight_decay": 0.0014425137189844255,
+    "dropout": 0.31563057108849546,
+    "label_smoothing": 0.03740532913072931,
+    "warmup_ratio": 0.1,
+    "pooling": "attention",
+    "loss_type": "weighted_ce",
+    "augment_ratio": 0.35
+  },
+  "member_metrics": [
+    {
+      "seed": 42,
+      "best_epoch": 2,
+      "train_accuracy": 0.7683780630105017,
+      "val_accuracy": 0.8958333333333334,
+      "val_balanced_accuracy": 0.8546867402979457,
+      "val_f1_macro": 0.8563832018766281,
+      "val_auc_roc_ovr_macro": 0.973467786240204,
+      "val_loss": 0.4150989055633545,
+      "train_val_gap": -0.12745527032283166,
+      "composite_score": 0.8820257873234866
+    },
+    {
+      "seed": 137,
+      "best_epoch": 10,
+      "train_accuracy": 0.9375729288214703,
+      "val_accuracy": 0.9136904761904762,
+      "val_balanced_accuracy": 0.8811580478070291,
+      "val_f1_macro": 0.8809754190875224,
+      "val_auc_roc_ovr_macro": 0.9877464932862096,
+      "val_loss": 0.30344951152801514,
+      "train_val_gap": 0.02388245263099409,
+      "composite_score": 0.9022402062044423
+    },
+    {
+      "seed": 2026,
+      "best_epoch": 9,
+      "train_accuracy": 0.927071178529755,
+      "val_accuracy": 0.9017857142857143,
+      "val_balanced_accuracy": 0.8550395201498767,
+      "val_f1_macro": 0.8584045180231645,
+      "val_auc_roc_ovr_macro": 0.9866999146362172,
+      "val_loss": 0.3304377794265747,
+      "train_val_gap": 0.025285464244040656,
+      "composite_score": 0.886602295593822
+    }
+  ],
+  "polished_transformer_ensemble_val": {
+    "temperature": 0.8318795410929032,
+    "val_accuracy": 0.9017857142857143,
+    "val_balanced_accuracy": 0.860494461895141,
+    "val_f1_macro": 0.8625364409331416,
+    "val_auc_roc_ovr_macro": 0.9860095084814803,
+    "val_log_loss": 0.3123525381088257
+  },
+  "calibrated_neural_lexical_fusion_val": {
+    "score": 0.895985215068819,
+    "w_transformer": 0.05,
+    "w_linearsvc": 0.7,
+    "w_logreg": 0.25,
+    "val_accuracy": 0.9077380952380952,
+    "val_balanced_accuracy": 0.8666607454807794,
+    "val_f1_macro": 0.8741584376115917,
+    "val_auc_roc_ovr_macro": 0.9842503076025192,
+    "val_log_loss": 0.34880269032934935
+  }
+}

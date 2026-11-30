@@ -1,0 +1,27 @@
+{
+  "w2_shakespeare_original_test_acc": 0.495,
+  "w2_medical_zeroshot_lm": {
+    "nll": 2.704477998046875,
+    "perplexity": 14.946512545072745,
+    "bpc": 3.9017369959755386,
+    "top1_accuracy": 0.34456,
+    "top5_accuracy": 0.67404,
+    "f1_macro": 0.12702897573812155
+  },
+  "w4_medical_zeroshot_anomaly": [
+    {
+      "model": "W4_AE_zeroshot",
+      "auc_roc": 0.2542871315192744,
+      "pr_auc": 0.4992844686682537,
+      "mean_score_clean": 2.6097848415374756,
+      "mean_score_anomaly": 1.8618632555007935
+    },
+    {
+      "model": "W4_VAE_zeroshot",
+      "auc_roc": 0.260266085600907,
+      "pr_auc": 0.5012949679961444,
+      "mean_score_clean": 2.6782848834991455,
+      "mean_score_anomaly": 2.102877378463745
+    }
+  ]
+}

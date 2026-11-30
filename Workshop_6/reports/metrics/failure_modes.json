@@ -1,0 +1,57 @@
+[
+  {
+    "mode_id": "FM-1",
+    "test_index": 328,
+    "true_specialty": "Surgery",
+    "predicted_specialty": "Orthopedic",
+    "predicted_confidence": 0.9987,
+    "note_char_len": 2970,
+    "excerpt": "Arthroscopy with arthroscopic subacromial decompression of the left shoulder. Impingement syndrome, left shoulder. Rule out superior labrum anterior and posterior lesion, left shoulder. PREOPERATIVE DIAGNOSES:,1. Impingement syndrome, left shoulder.,2. Rule ou",
+    "patient_risk": "Cross-specialty routing error (Surgery -> Orthopedic), risking sub-optimal consult assignment or medication reconciliation delay.",
+    "clinician_detection_mechanism": "Clinician/pharmacist reviews highlighted XAI terms and full Medications/Assessment sections before confirming consult routing."
+  },
+  {
+    "mode_id": "FM-2",
+    "test_index": 10,
+    "true_specialty": "Radiology_Diagnostics",
+    "predicted_specialty": "Surgery",
+    "predicted_confidence": 0.9986,
+    "note_char_len": 867,
+    "excerpt": "Diagnostic laparoscopy and drainage of cyst. PREOPERATIVE DIAGNOSIS:, Ovarian cyst, persistent.,POSTOPERATIVE DIAGNOSIS: , Ovarian cyst.,ANESTHESIA:, General,NAME OF OPERATION:, Diagnostic laparoscopy and drainage of cyst.,PROCEDURE:, The patient was taken to ",
+    "patient_risk": "Diagnostic imaging report misrouted as active clinical/surgical encounter, risking duplicate intervention or missed radiology sign-off.",
+    "clinician_detection_mechanism": "Clinical pharmacist / EHR order-entry verification checks encounter type and imaging accession metadata prior to acting on note."
+  },
+  {
+    "mode_id": "FM-3",
+    "test_index": 111,
+    "true_specialty": "General_Medicine_Consults",
+    "predicted_specialty": "Neurology_Neurosurgery",
+    "predicted_confidence": 0.9964,
+    "note_char_len": 2936,
+    "excerpt": "Patient with episode of lightheadedness and suddenly experienced vertigo. CC: ,Vertigo.,HX: ,This 61y/o RHF experienced a 2-3 minute episode of lightheadedness while driving home from the dentist in 5/92. In 11/92, while eating breakfast, she suddenly experien",
+    "patient_risk": "Cross-specialty routing error (General Medicine Consults -> Neurology Neurosurgery), risking sub-optimal consult assignment or medication reconciliation delay.",
+    "clinician_detection_mechanism": "Clinician/pharmacist reviews highlighted XAI terms and full Medications/Assessment sections before confirming consult routing."
+  },
+  {
+    "mode_id": "FM-4",
+    "test_index": 201,
+    "true_specialty": "Orthopedic",
+    "predicted_specialty": "Neurology_Neurosurgery",
+    "predicted_confidence": 0.979,
+    "note_char_len": 7413,
+    "excerpt": "Posterior spinal fusion and spinal instrumentation. Posterior osteotomy; posterior elements to include laminotomy-foraminotomy and decompression of the nerve roots. PREOPERATIVE DIAGNOSIS: , Severe scoliosis.,ANESTHESIA: , General. Lines were placed by Anesthe",
+    "patient_risk": "Cross-specialty routing error (Orthopedic -> Neurology Neurosurgery), risking sub-optimal consult assignment or medication reconciliation delay.",
+    "clinician_detection_mechanism": "Clinician/pharmacist reviews highlighted XAI terms and full Medications/Assessment sections before confirming consult routing."
+  },
+  {
+    "mode_id": "FM-5",
+    "test_index": 55,
+    "true_specialty": "General_Medicine_Consults",
+    "predicted_specialty": "Surgery",
+    "predicted_confidence": 0.9736,
+    "note_char_len": 1353,
+    "excerpt": "Induction of vaginal delivery of viable male, Apgars 8 and 9. Term pregnancy and oossible rupture of membranes, prolonged. DIAGNOSES,1. Term pregnancy.,2. Possible rupture of membranes, prolonged.,PROCEDURE:, Induction of vaginal delivery of viable male, Apgar",
+    "patient_risk": "Cross-specialty routing error (General Medicine Consults -> Surgery), risking sub-optimal consult assignment or medication reconciliation delay.",
+    "clinician_detection_mechanism": "Clinician/pharmacist reviews highlighted XAI terms and full Medications/Assessment sections before confirming consult routing."
+  }
+]

@@ -1,0 +1,17 @@
+# Core scientific & ML stack for Workshop 6 (CPU local & ROCm RX 9060 XT)
+# NOTE for AMD Radeon RX 9060 XT (gfx1200):
+#   Install PyTorch ROCm FIRST:
+#     python -m pip install --index-url https://stable.repo.amd.com/rocm/whl-next/ "torch[device-gfx1200]"
+#   Then install this file:
+#     python -m pip install -r requirements.txt
+numpy>=1.26
+pandas>=2.2
+pyarrow>=15.0
+scikit-learn>=1.5
+scipy>=1.13
+optuna>=3.6
+matplotlib>=3.9
+seaborn>=0.13
+requests>=2.31
+pytest>=8.0
+ruff>=0.6
