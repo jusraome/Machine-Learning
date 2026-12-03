@@ -1,22 +1,22 @@
-# Workshop 5 — GANs y Data Augmentation (con soporte AMD Radeon RX 9060 XT)
+# Workshop 5 — GANs and Data Augmentation (with AMD Radeon RX 9060 XT support)
 
-Proyecto de generación de secuencias sintéticas (Vanilla GAN y WGAN-GP) y re-entrenamiento del Transformer del Workshop 2.
+Synthetic sequence generation project (Vanilla GAN and WGAN-GP) and retraining of the Workshop 2 Transformer.
 
-El código soporta de forma automática:
-- **AMD ROCm / HIP** (recomendado para **AMD Radeon RX 9060 XT / `gfx1200`** en Linux y Windows 11)
-- **NVIDIA CUDA** (ej. Google Colab)
-- **DirectML** (`torch-directml` en Windows como alternativa básica)
-- **CPU** como respaldo
+The code automatically supports:
+- **AMD ROCm / HIP** (recommended for **AMD Radeon RX 9060 XT / `gfx1200`** on Linux and Windows 11)
+- **NVIDIA CUDA** (e.g., Google Colab)
+- **DirectML** (`torch-directml` on Windows as a basic alternative)
+- **CPU** as a fallback
 
 ---
 
-## Instalación para AMD Radeon RX 9060 XT (`gfx1200`)
+## Installation for AMD Radeon RX 9060 XT (`gfx1200`)
 
-> **Recomendación:** usa **Python 3.12** e instala **primero** PyTorch con ROCm y **después** `requirements.txt`.
+> **Recommendation:** Use **Python 3.12** and install PyTorch with ROCm **first**, followed by `requirements.txt`.
 
-### Opción A: Linux (recomendada)
+### Option A: Linux (recommended)
 
-1. Instala el driver AMDGPU y el runtime de ROCm (ejemplo Ubuntu 24.04 `noble`):
+1. Install the AMDGPU driver and ROCm runtime (Ubuntu 24.04 `noble` example):
    ```bash
    wget https://repo.radeon.com/amdgpu-install/latest/ubuntu/noble/amdgpu-install_latest_all.deb
    sudo apt install -y ./amdgpu-install_latest_all.deb
@@ -24,7 +24,8 @@ El código soporta de forma automática:
    sudo usermod -aG render,video $USER
    sudo reboot
    ```
-2. Crea un entorno virtual e instala PyTorch ROCm para `gfx1200` y las dependencias:
+
+2. Create a virtual environment and install PyTorch ROCm for `gfx1200` and the dependencies:
    ```bash
    python3.12 -m venv .venv
    source .venv/bin/activate
@@ -33,10 +34,10 @@ El código soporta de forma automática:
    python -m pip install -r requirements.txt
    ```
 
-### Opción B: Windows 11 (ROCm nativo)
+### Option B: Windows 11 (native ROCm)
 
-1. Instala los últimos drivers **AMD Software: Adrenalin Edition** y **Microsoft Visual C++ Redistributable**.
-2. En PowerShell dentro de `Workshop_5`:
+1. Install the latest **AMD Software: Adrenalin Edition** drivers and **Microsoft Visual C++ Redistributable**.
+2. Open PowerShell inside `Workshop_5` and run:
    ```powershell
    py -3.12 -m venv .venv
    .\.venv\Scripts\Activate.ps1
@@ -45,39 +46,39 @@ El código soporta de forma automática:
    python -m pip install -r requirements.txt
    ```
 
-> **Sobre DirectML (`torch-directml`):** si estás en Windows sin ROCm, el código soporta `--device dml` automáticamente, pero DirectML tiene soporte limitado para autograd de segundo orden (*gradient penalty* de `train_wgan.py`). Para entrenar la **WGAN-GP** en una RX 9060 XT, usa **ROCm**.
+> **About DirectML (`torch-directml`):** If you are using Windows without ROCm, the code automatically supports `--device dml`. However, DirectML has limited support for second-order autograd (*gradient penalty* in `train_wgan.py`). To train the **WGAN-GP** on an RX 9060 XT, use **ROCm**.
 
 ---
 
-## Verificación de la GPU
+## GPU Verification
 
-Antes de entrenar, ejecuta el diagnóstico incluido:
+Before training, run the included diagnostic:
 
 ```bash
 python -m src.check_gpu
 ```
 
-Deberías ver tu **AMD Radeon RX 9060 XT**, la arquitectura `gfx1200`, y `[OK]` tanto en la prueba de multiplicación de matrices como en la de autograd de segundo orden (WGAN-GP).
+You should see your **AMD Radeon RX 9060 XT**, the `gfx1200` architecture, and `[OK]` for both the matrix multiplication test and the second-order autograd test (WGAN-GP).
 
 ---
 
-## Ejecución del pipeline
+## Pipeline Execution
 
-Todos los scripts aceptan `--device {auto,rocm,cuda,dml,cpu}` (por defecto `auto`):
+All scripts accept `--device {auto,rocm,cuda,dml,cpu}` (default: `auto`):
 
 ```bash
-# 1. Entrenar Vanilla GAN
+# 1. Train Vanilla GAN
 python -m src.train_gan --epochs 50 --batch-size 128 --device rocm
 
-# 2. Entrenar WGAN-GP
+# 2. Train WGAN-GP
 python -m src.train_wgan --epochs 20 --batch-size 128 --device rocm
 
-# 3. Generar muestras
+# 3. Generate samples
 python -m src.generate_samples --checkpoint checkpoints/gan_wgan_last.pt --num-samples 5
 
-# 4. Evaluar ambas GANs
+# 4. Evaluate both GANs
 python -m src.evaluate_gan --num-samples 1000
 
-# 5. Data augmentation y re-entrenamiento del Transformer (requiere Workshop_1 y Workshop_2)
+# 5. Data augmentation and Transformer retraining (requires Workshop_1 and Workshop_2)
 python -m src.augmentation_and_retrain --syntethic-count 1000 --device rocm
 ```
